@@ -11,7 +11,8 @@ Smart bike lights you can print and control from your phone. A **hub** holds the
 | File | What it is |
 |---|---|
 | `index.html` | The phone dashboard (opens from GitHub Pages) |
-| `bike_lights_ble/bike_lights_ble.ino` | The ESP32 code |
+| `bike_lights_nimble/bike_lights_nimble.ino` | The ESP32 code (recommended: smaller, uses the NimBLE-Arduino library) |
+| `bike_lights_ble/bike_lights_ble.ino` | The same ESP32 code using the built-in Bluetooth library (older, bigger) |
 | `bike_light_system.scad` | The customizable 3D model (OpenSCAD) |
 
 ## What you need
@@ -20,7 +21,7 @@ Smart bike lights you can print and control from your phone. A **hub** holds the
 - WS2812B LED strip, 5V (6 LEDs per light by default)
 - Power, either:
   - a USB cable, or
-  - a LiPo battery **with a protection board**, a TP4056 charger board and a **5V** boost converter (or one IP5306 5V power bank board)
+  - a LiPo battery **with a protection board** or an **18650 cell** (the hub model has a built-in holder, you add two metal battery contacts), a TP4056 charger board and a **5V** boost converter (or one IP5306 5V power bank board)
 - Two 100 kΩ resistors and a 100 nF capacitor (battery percentage)
 - Two 330 Ω resistors (one in each LED data wire, recommended)
 - A slide switch, thin wire, zip ties
@@ -29,21 +30,41 @@ Smart bike lights you can print and control from your phone. A **hub** holds the
 
 | From | To |
 |---|---|
-| Front strip data | ESP32 GPIO 16 (through a 330 Ω resistor) |
-| Back strip data | ESP32 GPIO 17 (through a 330 Ω resistor) |
+| Front strip data | ESP32 GPIO 18, labelled D18 (through a 330 Ω resistor) |
+| Back strip data | ESP32 GPIO 19, labelled D19 (through a 330 Ω resistor) |
 | 5V from the boost converter | Both strips' 5V and the ESP32 5V pin |
 | Grounds | All joined together |
-| Battery + | 100 kΩ resistor, then GPIO 34, then another 100 kΩ resistor to GND (100 nF capacitor from GPIO 34 to GND) |
+| Battery + | A resistor, then GPIO 34, then a second resistor of the **same value** to GND. Use two 10 kΩ, or two 100 kΩ with a 100 nF capacitor from GPIO 34 to GND. GPIO 34 is the middle point of the two resistors, so it only sees **half** the battery voltage. The battery **−** and the ESP32 **GND** must be joined. Never connect the battery + straight to a pin. |
 
 Check the boost converter's output with a multimeter (about 5V) **before** connecting the ESP32 or the lights.
 
+The wires for both lights leave the hub through **one hole** at the top (the model can also make two holes, one per light).
+
+**18650 holder:** in the model, set *Hub - battery* to *18650 cell*. Drop a flat contact plate into the pocket at one end and a plate with a spring into the other (they slide in from the top and the solder tab sticks up). Each pocket has a wider mouth so the plate drops in easily and an opening at the back, so you can also solder a wire straight onto the back of the plate and feed it out behind the wall. Solder wires to the plates: the plate at the **+** end of the cell goes to the charger board's B+ and the other to B−. The + end of the hub is marked with a **+** cut into the top of its end wall. Check the polarity with a multimeter before connecting anything.
+
 Optional: an MPU6050 sensor (SDA to GPIO 21, SCL to GPIO 22, 3.3V, GND) can detect turns. You do not need it, because the phone can do this job.
+
+## Putting the hub together
+
+The model makes these parts: hub base, hub lid, **ESP32 tray**, front light base and lid, back light base and lid. Choose each one in the *Part to show / export* dropdown.
+
+1. Slide the ESP32 into the tray from the end **away from the USB port** (the antenna end). Its long edges go under the two small hooks, its pins go through the slots, and a springy tongue clicks in behind it. To remove it, press down on the little bump behind the board and slide it back out.
+2. Glue the tray onto the supports inside the hub (the walls at the two ends of the battery space) with hot glue or super glue. The USB port should line up with the hole in the bottom of the hub.
+3. Fit the battery (or the 18650 cell and contacts), connect the wires, then put the lid on.
+
+**On/off switch:** in the model, the *Hub - on/off switch* group makes a hole for a rocker, round (toggle or push button) or slide switch on the right side, left side, top end or lid of the hub. Wire the switch into the battery's **+** wire, between the charger board's OUT+ and the boost converter's input, so everything turns off. Use a switch rated at least 3 amps. The model can show a see-through box in the preview for the room the switch needs behind the hole.
+
+**Charger port plug (TPU):** the *Charger port plug* part is printed in **TPU** with the wide flange on the bed. Push it into the charger port hole when you are not charging, and pull it out by the little tab. Tie a thin cord through the tab hole to the mount's zip tie so it does not get lost. It keeps rain and splashes out, but it is not a fully waterproof seal. If it is too loose or too tight, change *TPU plug: how much bigger than the hole it is* in the charger port settings.
+
+**Tray supports:** the tray rests on the walls at the ends of the battery space. With an 18650 cell, or with no battery, the hub also has small shelves coming out of the side walls for the tray to rest on. Their underside is a 45 degree slope built up a little at a time, so they print without supports. They are switched on by *Tray: little shelves out of the side walls*, and are only made when there is room beside the battery.
+
+The tray is a separate part so the hub itself has no overhangs inside and prints without supports. You can still build the old built-in shelves by setting *How the ESP32 is held* to *Shelves*.
 
 ## Upload the ESP32 code (first time, with a cable)
 
 1. Install the Arduino IDE and add ESP32 board support.
-2. Install the **FastLED** library (Library Manager).
-3. Open `bike_lights_ble.ino`.
+2. Install the **FastLED** and **NimBLE-Arduino** (by h2zero, version 2 or newer) libraries (Library Manager). If you ever installed an old library called "ESP32 BLE Arduino", delete its folder from Documents/Arduino/libraries, because it clashes with the board package.
+3. Open `bike_lights_nimble.ino`.
 4. You do not need to edit the code. The LED counts, power limit, WiFi, Bluetooth name and update password are all set from the phone dashboard (see **Settings** below). The code only holds first-time defaults (6 LEDs per light, 1500 mA, update password `bike1234`).
 5. Board: **ESP32 Dev Module**. Partition Scheme: **Minimal SPIFFS (1.9MB APP with OTA)**.
 6. Upload.
@@ -95,7 +116,7 @@ The **Settings** card changes things that used to be in the code. They are saved
 
 Also saved: colours, modes, brightness, indicator layout, auto indicator settings and your WiFi.
 
-Your settings are only lost if you choose "Erase all flash" in the Arduino IDE, or change the partition scheme when uploading with the cable. Pin numbers (GPIO 16, 17, 34) can only be changed in the code.
+Your settings are only lost if you choose "Erase all flash" in the Arduino IDE, or change the partition scheme when uploading with the cable. Pin numbers (GPIO 18, 19, 34) can only be changed in the code.
 
 ## Update the code without a cable
 
@@ -107,6 +128,7 @@ The password is the **Wireless update password** from Settings (`bike1234` until
 
 ## Troubleshooting
 
+- **"This pin has been marked as an invalid pin" when compiling:** that was GPIO 16 and 17 on a board setting with PSRAM. The code now uses GPIO 18 and 19. In the Arduino IDE the board should be **ESP32 Dev Module**.
 - **"Sketch too big" when uploading:** in the Arduino IDE open the **Tools** menu, then **Partition Scheme**, and choose **Minimal SPIFFS (1.9MB APP with OTA/190KB SPIFFS)**. The yellow `#pragma message` lines in the output are harmless notes, not errors.
 - **BikeLights does not show up:** check the ESP32 has power, Bluetooth is on, and you are using Bluefy (iPhone) or Chrome (Android).
 - **The dashboard looks old:** close it completely and open it again.

@@ -114,6 +114,7 @@ label{display:block;margin:8px 0 0;font-size:14px}
     <input type="range" id="sma" min="300" max="3000" step="100">
     <div class="hint">Keep this below what your 5V boost converter can supply. Lower it if the ESP32 restarts when the lights are bright.</div>
     <label>Battery percentage looks wrong?</label>
+    <div class="hint">The voltage the lights read is shown next to the percentage at the top. Measure the battery with a multimeter, type that voltage below and tap the button. Do it while running from the battery.</div>
     <input id="smeas" type="number" step="0.01" inputmode="decimal" placeholder="Battery volts from a multimeter, e.g. 3.95">
     <button id="bcal">Fix the battery reading</button>
     <button id="stf">Wired turn sensor direction: normal</button>
@@ -162,7 +163,7 @@ function paint(){
   [1,2,3].forEach(v=>$('sg'+v).classList.toggle('on',S.g===v));
   const bt=$('batt');
   if(typeof S.bp==='number'&&S.bp>=0){
-    bt.textContent='Battery '+S.bp+'%';
+    bt.textContent='Battery '+S.bp+'%'+((typeof S.bv==='number'&&S.bv>0)?' ('+S.bv.toFixed(2)+' V)':'');
     bt.style.color=S.bp>50?'var(--ok)':S.bp>20?'#e0a000':'var(--err)';
   }else if(S.bp===-1){bt.textContent='USB power';bt.style.color='var(--muted)';}
   else bt.textContent='';
